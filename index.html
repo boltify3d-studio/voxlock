@@ -1,336 +1,300 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>VoxLock: Voice Lock & Vault</title>
-<style>
-  :root {
-    --bg1: #070b14;
-    --bg2: #0f172a;
-    --card: rgba(255, 255, 255, 0.06);
-    --card-border: rgba(255, 255, 255, 0.12);
-    --accent: #38bdf8;
-    --accent2: #a855f7;
-    --gold: #f59e0b;
-    --danger: #ef4444;
-    --ok: #10b981;
-    --text: #f8fafc;
-    --muted: #94a3b8;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
-  body {
-    min-height: 100vh;
-    background: linear-gradient(135deg, var(--bg1), var(--bg2), var(--bg1));
-    background-size: 200% 200%;
-    animation: bgShift 14s ease infinite;
-    color: var(--text);
-    padding-bottom: 84px;
-    overflow-x: hidden;
-  }
-  @keyframes bgShift { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
-  .app { max-width: 480px; margin: 0 auto; min-height: 100vh; position: relative; }
-  header {
-    position: sticky; top: 0; z-index: 40;
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 12px 16px;
-    background: rgba(7, 11, 20, 0.82); backdrop-filter: blur(14px);
-    border-bottom: 1px solid var(--card-border);
-  }
-  .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 16px; }
-  .brand-dot { width: 28px; height: 28px; border-radius: 10px; background: linear-gradient(135deg, var(--accent), var(--accent2)); display: grid; place-items: center; font-size: 14px; }
-  .header-actions { display: flex; align-items: center; gap: 6px; }
-  .lang-select, .icon-btn {
-    background: var(--card); color: var(--text); border: 1px solid var(--card-border);
-    border-radius: 10px; padding: 6px 8px; font-size: 12px; cursor: pointer;
-  }
-  .lang-select option { background: #0f172a; color: #fff; }
-  .coins-pill { background: rgba(245,158,11,0.16); color: #fcd34d; border: 1px solid rgba(245,158,11,0.35); border-radius: 99px; padding: 5px 10px; font-size: 12px; font-weight: 700; }
-  .container { padding: 14px 16px; }
-  .card {
-    background: var(--card); border: 1px solid var(--card-border);
-    border-radius: 18px; padding: 14px; margin-bottom: 12px;
-    backdrop-filter: blur(12px);
-  }
-  .card-title { font-size: 14px; font-weight: 700; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; }
-  .muted { color: var(--muted); font-size: 12px; line-height: 1.45; }
-  .btn {
-    border: none; border-radius: 12px; padding: 10px 14px; font-weight: 700; font-size: 13px;
-    cursor: pointer; color: #fff; background: linear-gradient(135deg, var(--accent), var(--accent2));
-    transition: transform .15s ease, opacity .15s ease;
-  }
-  .btn:active { transform: scale(0.97); }
-  .btn-outline { background: transparent; border: 1px solid var(--card-border); color: var(--text); }
-  .btn-danger { background: rgba(239,68,68,0.2); border: 1px solid rgba(239,68,68,0.45); color: #fca5a5; }
-  .btn-ok { background: rgba(16,185,129,0.2); border: 1px solid rgba(16,185,129,0.45); color: #6ee7b7; }
-  .btn-sm { padding: 6px 10px; font-size: 11px; border-radius: 9px; }
-  .banner {
-    background: linear-gradient(135deg, rgba(56,189,248,0.2), rgba(168,85,247,0.2));
-    border: 1px solid rgba(56,189,248,0.45);
-    border-radius: 16px; padding: 12px 14px; margin-bottom: 12px;
-    display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  }
-  .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px solid rgba(255,255,255,0.06); }
-  .row:last-child { border-bottom: none; padding-bottom: 0; }
-  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .stat { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; padding: 12px; text-align: center; }
-  .stat b { font-size: 20px; display: block; color: var(--accent); }
-  .progress { width: 100%; height: 8px; background: rgba(255,255,255,0.1); border-radius: 99px; overflow: hidden; margin-top: 8px; }
-  .progress > div { height: 100%; background: linear-gradient(90deg, var(--ok), var(--accent)); transition: width .35s ease; }
-  /* Toggle */
-  .switch { position: relative; width: 44px; height: 24px; flex-shrink: 0; }
-  .switch input { opacity: 0; width: 0; height: 0; }
-  .slider { position: absolute; inset: 0; background: rgba(255,255,255,0.18); border-radius: 99px; cursor: pointer; transition: .2s; }
-  .slider:before { content: ""; position: absolute; width: 18px; height: 18px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: .2s; }
-  .switch input:checked + .slider { background: var(--ok); }
-  .switch input:checked + .slider:before { transform: translateX(20px); }
-  /* Bottom nav */
-  nav.bottom {
-    position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
-    width: 100%; max-width: 480px; z-index: 45;
-    display: grid; grid-template-columns: repeat(5, 1fr);
-    background: rgba(7,11,20,0.92); backdrop-filter: blur(16px);
-    border-top: 1px solid var(--card-border); padding: 6px 4px 10px;
-  }
-  nav.bottom button {
-    background: none; border: none; color: var(--muted);
-    font-size: 10px; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; padding: 4px;
-  }
-  nav.bottom button.active { color: var(--accent); font-weight: 700; }
-  nav.bottom button span.ico { font-size: 18px; }
-  /* Floating Mini Mic */
-  #miniMic {
-    position: fixed; right: 16px; bottom: 82px; z-index: 42;
-    width: 52px; height: 52px; border-radius: 50%; border: none;
-    background: linear-gradient(135deg, var(--accent), var(--accent2));
-    color: #fff; font-size: 22px; cursor: pointer;
-    box-shadow: 0 0 22px rgba(56,189,248,0.55);
-  }
-  /* Tabs & Screens */
-  .screen { display: none; }
-  .screen.active { display: block; }
-  /* Lock Screen Overlay */
-  .overlay {
-    position: fixed; inset: 0; z-index: 90;
-    background: linear-gradient(160deg, var(--bg1), var(--bg2));
-    display: none; flex-direction: column; align-items: center; justify-content: flex-start;
-    padding: 20px 18px 30px; overflow-y: auto;
-  }
-  .overlay.show { display: flex; }
-  .voice-ring {
-    width: 112px; height: 112px; border-radius: 50%;
-    border: 3px solid var(--accent); display: grid; place-items: center;
-    font-size: 38px; margin: 14px auto; cursor: pointer;
-    box-shadow: 0 0 28px rgba(56,189,248,0.45);
-    animation: pulse 2s infinite;
-  }
-  @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
-  .input {
-    width: 100%; background: rgba(255,255,255,0.07); color: var(--text);
-    border: 1px solid var(--card-border); border-radius: 12px; padding: 10px 12px; font-size: 13px;
-  }
-  .mode-tabs { display: flex; gap: 6px; margin: 10px 0; flex-wrap: wrap; justify-content: center; }
-  .pin-pad { display: grid; grid-template-columns: repeat(3, 64px); gap: 10px; justify-content: center; margin-top: 10px; }
-  .pin-btn { height: 52px; border-radius: 14px; border: 1px solid var(--card-border); background: var(--card); color: var(--text); font-size: 18px; font-weight: 700; cursor: pointer; }
-  .pattern-grid { display: grid; grid-template-columns: repeat(3, 56px); gap: 12px; justify-content: center; margin: 10px 0; }
-  .dot { width: 56px; height: 56px; border-radius: 50%; border: 2px solid var(--card-border); background: var(--card); display: grid; place-items: center; font-weight: 700; cursor: pointer; }
-  .dot.sel { background: var(--accent); color: #000; border-color: var(--accent); }
-  /* Themes */
-  .theme-card { border-radius: 14px; padding: 12px; border: 1px solid var(--card-border); cursor: pointer; position: relative; min-height: 78px; display: flex; flex-direction: column; justify-content: space-between; }
-  .theme-badge { font-size: 10px; background: rgba(0,0,0,0.55); padding: 2px 7px; border-radius: 99px; width: fit-content; }
-  /* Wheel */
-  #wheel {
-    width: 210px; height: 210px; border-radius: 50%; margin: 12px auto;
-    border: 6px solid rgba(255,255,255,0.2);
-    background: conic-gradient(#38bdf8 0 60deg, #a855f7 60deg 120deg, #f59e0b 120deg 180deg, #10b981 180deg 240deg, #ec4899 240deg 300deg, #6366f1 300deg 360deg);
-    transition: transform 3s cubic-bezier(.17,.67,.12,.99);
-    display: grid; place-items: center; font-weight: 800; color: #fff; text-shadow: 0 2px 6px rgba(0,0,0,.6);
-  }
-  /* Vault */
-  .sub-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px; }
-  .vault-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-  .vault-item { position: relative; border-radius: 12px; overflow: hidden; border: 1px solid var(--card-border); background: #000; }
-  .vault-item img, .vault-item video { width: 100%; height: 120px; object-fit: cover; display: block; }
-  .blurred { filter: blur(12px); }
-  /* Modal & Toast */
-  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 120; display: none; align-items: center; justify-content: center; padding: 16px; }
-  .modal-bg.show { display: flex; }
-  .modal { width: 100%; max-width: 360px; background: #0f172a; border: 1px solid var(--card-border); border-radius: 18px; padding: 18px; }
-  #toast {
-    position: fixed; bottom: 84px; left: 50%; transform: translateX(-50%);
-    background: #1e293b; color: #fff; border: 1px solid var(--accent);
-    padding: 9px 16px; border-radius: 99px; font-size: 12px; z-index: 200; display: none;
-    max-width: 90%; text-align: center;
-  }
-  .chip { font-size: 11px; padding: 3px 8px; border-radius: 99px; background: rgba(56,189,248,0.16); color: var(--accent); }
-  .rtl { direction: rtl; }
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>VoxLock</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0b0f19;
+      color: #f8fafc;
+      min-height: 100vh;
+      padding: 16px;
+      padding-bottom: 40px;
+    }
+    .header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 20px; padding: 4px 0;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-size: 22px; font-weight: 800; }
+    .brand-icon {
+      width: 38px; height: 38px; border-radius: 12px;
+      background: linear-gradient(135deg, #38bdf8, #818cf8);
+      display: flex; align-items: center; justify-content: center; font-size: 20px;
+    }
+    .header-right { display: flex; align-items: center; gap: 8px; }
+    .coin-pill {
+      background: rgba(234,179,8,0.18); border: 1px solid rgba(234,179,8,0.5);
+      color: #fde047; padding: 6px 12px; border-radius: 999px; font-weight: 700; font-size: 14px;
+    }
+    .icon-btn {
+      background: #1e293b; border: 1px solid #334155; color: #f8fafc;
+      border-radius: 10px; padding: 6px 10px; font-size: 16px; cursor: pointer;
+    }
+    .card {
+      background: #131b2e; border: 1px solid #243049;
+      border-radius: 18px; padding: 18px; margin-bottom: 16px;
+    }
+    .card-title-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .card-title { font-size: 18px; font-weight: 700; }
+    .badge {
+      background: rgba(56,189,248,0.18); color: #38bdf8;
+      padding: 4px 10px; border-radius: 999px; font-weight: 700; font-size: 13px;
+    }
+    .subtext { font-size: 13px; color: #94a3b8; margin-bottom: 14px; }
+    .progress-bg { width: 100%; height: 8px; background: #1e293b; border-radius: 999px; overflow: hidden; margin-bottom: 16px; }
+    .progress-fill { height: 100%; width: 70%; background: linear-gradient(90deg, #10b981, #38bdf8); border-radius: 999px; }
+    .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .stat-box {
+      background: #192237; border: 1px solid #2a3754;
+      border-radius: 14px; padding: 16px 10px; text-align: center;
+    }
+    .stat-num { font-size: 28px; font-weight: 800; color: #38bdf8; }
+    .stat-label { font-size: 13px; color: #94a3b8; margin-top: 4px; }
+    .actions-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+    .btn {
+      border: none; border-radius: 12px; padding: 14px 10px;
+      font-size: 14px; font-weight: 700; color: #fff; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      transition: transform 0.1s ease;
+    }
+    .btn:active { transform: scale(0.96); }
+    .btn-primary { background: linear-gradient(90deg, #38bdf8, #a855f7); }
+    .btn-dark { background: #192237; border: 1px solid #334155; }
+    .btn-share { background: #0f3d3e; border: 1px solid #14b8a6; color: #5eead4; }
+    .routine-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 0; border-bottom: 1px solid #1e293b;
+    }
+    .routine-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .routine-name { font-size: 16px; font-weight: 600; display: flex; align-items: center; gap: 10px; }
+    .small-btn {
+      background: #1e293b; border: 1px solid #475569; color: #fff;
+      padding: 6px 16px; border-radius: 999px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .small-btn:active { background: #38bdf8; color: #0b0f19; }
+
+    /* Toast Message */
+    #toast {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+      background: #1e293b; color: #fff; border: 1px solid #38bdf8;
+      padding: 10px 18px; border-radius: 999px; font-size: 14px; font-weight: 600;
+      opacity: 0; pointer-events: none; transition: opacity 0.25s; z-index: 999;
+      white-space: nowrap;
+    }
+    #toast.show { opacity: 1; }
+
+    /* Lock Screen Overlay */
+    #lockOverlay {
+      position: fixed; inset: 0; background: #050811; z-index: 1000;
+      display: none; flex-direction: column; align-items: center; justify-content: center;
+      padding: 24px; text-align: center;
+    }
+    #lockOverlay.open { display: flex; }
+    .lock-time { font-size: 56px; font-weight: 800; letter-spacing: 2px; margin-bottom: 6px; }
+    .lock-status { color: #38bdf8; font-size: 15px; margin-bottom: 24px; }
+    .mic-btn {
+      width: 96px; height: 96px; border-radius: 50%;
+      background: linear-gradient(135deg, #38bdf8, #a855f7);
+      border: none; font-size: 40px; color: #fff; cursor: pointer;
+      box-shadow: 0 0 30px rgba(56,189,248,0.4); margin-bottom: 24px;
+    }
+    .pin-input {
+      background: #131b2e; border: 1px solid #334155; color: #fff;
+      padding: 12px 16px; border-radius: 12px; font-size: 18px; text-align: center;
+      width: 220px; margin-bottom: 14px;
+    }
+  </style>
 </head>
 <body>
-<div class="app" id="appRoot">
-  <header>
-    <div class="brand"><div class="brand-dot">🎙️</div><span>VoxLock</span></div>
-    <div class="header-actions">
-      <div class="coins-pill">🪙 <span id="coinCount">120</span></div>
-      <button class="icon-btn" onclick="shareApp()" title="Share">📤</button>
-      <select class="lang-select" id="globalLang" onchange="setLang(this.value)"></select>
+  <div class="header">
+    <div class="brand">
+      <div class="brand-icon">🎙️</div>
+      <span>VoxLock</span>
     </div>
-  </header>
+    <div class="header-right">
+      <div class="coin-pill">🪙 <span id="coins">120</span></div>
+      <button class="icon-btn" onclick="shareApp()">📤</button>
+    </div>
+  </div>
 
-  <!-- HOME -->
-  <section class="screen active container" id="tab-home">
-    <div id="voiceBanner" class="banner" style="display:none;">
-      <div>
-        <div style="font-weight:700;font-size:13px;" data-i18n="voiceNotSetTitle">Voice Lock is not set yet</div>
-        <div class="muted" data-i18n="voiceNotSetSub">Record Now (10s) to unlock by voice</div>
-      </div>
-      <button class="btn btn-sm" onclick="openVoiceSetup()" data-i18n="recordNow">Record</button>
+  <div class="card">
+    <div class="card-title-row">
+      <div class="card-title">Security Health Score</div>
+      <div class="badge" id="scoreBadge">70%</div>
     </div>
+    <div class="subtext">Offline-first zero-data protection active on this device.</div>
+    <div class="progress-bg"><div class="progress-fill" id="progressBar"></div></div>
+    <div class="stats-grid">
+      <div class="stat-box">
+        <div class="stat-num" id="streak">1</div>
+        <div class="stat-label">Day Streak</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num" id="intruders">0</div>
+        <div class="stat-label">Intruder Logs</div>
+      </div>
+    </div>
+  </div>
 
-    <div class="card">
-      <div class="card-title"><span data-i18n="healthTitle">Security Health Score</span><span id="healthPct" class="chip">70%</span></div>
-      <div class="muted" data-i18n="healthSub">Offline-first zero-data protection active on this device.</div>
-      <div class="progress"><div id="healthBar" style="width:70%;"></div></div>
-      <div class="grid-2" style="margin-top:12px;">
-        <div class="stat"><b id="streakNum">1</b><span class="muted" data-i18n="streak">Day Streak</span></div>
-        <div class="stat"><b id="selfieStat">0</b><span class="muted" data-i18n="intruders">Intruder Logs</span></div>
-      </div>
+  <div class="card">
+    <div class="card-title">Quick Actions</div>
+    <div class="actions-grid">
+      <button class="btn btn-primary" onclick="openLock()">🔒 Lock Screen</button>
+      <button class="btn btn-dark" onclick="setVoicePass()">🎙️ Voice Passcode</button>
+      <button class="btn btn-dark" onclick="triggerPanic()">🚨 Shake / Panic</button>
+      <button class="btn btn-share" onclick="shareApp()">📤 Share (+100)</button>
     </div>
+  </div>
 
-    <div class="card">
-      <div class="card-title"><span data-i18n="quickActions">Quick Actions</span></div>
-      <div class="grid-2">
-        <button class="btn" onclick="openLockScreen()" data-i18n="lockNow">🔒 Lock Screen</button>
-        <button class="btn btn-outline" onclick="openVoiceSetup()" data-i18n="voiceLockBtn">🎙️ Voice Passcode</button>
-        <button class="btn btn-outline" onclick="testShakeLock()" data-i18n="panicLock">🫨 Shake / Panic</button>
-        <button class="btn btn-ok" onclick="shareApp()" data-i18n="shareEarn">📤 Share (+100)</button>
-      </div>
+  <div class="card">
+    <div class="card-title" style="margin-bottom: 6px;">Quick Call & Routines</div>
+    <div class="routine-row">
+      <div class="routine-name">📞 Rahul</div>
+      <button class="small-btn" onclick="quickCall('Rahul')">Call</button>
     </div>
+    <div class="routine-row">
+      <div class="routine-name">📞 Home</div>
+      <button class="small-btn" onclick="quickCall('Home')">Call</button>
+    </div>
+    <div class="routine-row">
+      <div class="routine-name">🌙 Night Routine</div>
+      <button class="small-btn" onclick="runNightRoutine()">Run</button>
+    </div>
+  </div>
 
-    <div class="card">
-      <div class="card-title"><span data-i18n="quickCall">Quick Call & Routines</span></div>
-      <div class="row"><span>📞 Rahul</span><button class="btn btn-sm btn-outline" onclick="toast('Calling Rahul (Demo)...')">Call</button></div>
-      <div class="row"><span>📞 Home</span><button class="btn btn-sm btn-outline" onclick="toast('Calling Home (Demo)...')">Call</button></div>
-      <div class="row"><span>🌙 Night Routine</span><button class="btn btn-sm btn-outline" onclick="openLockScreen()">Run</button></div>
+  <!-- Lock Screen Overlay -->
+  <div id="lockOverlay">
+    <div class="lock-time" id="clock">12:00</div>
+    <div class="lock-status" id="lockMsg">Say your voice passcode or enter PIN</div>
+    <button class="mic-btn" onclick="listenVoice()">🎙️</button>
+    <input type="text" id="pinInput" class="pin-input" placeholder="Enter PIN (1234)" />
+    <div style="display:flex; gap:10px;">
+      <button class="btn btn-primary" style="padding:12px 24px;" onclick="unlockWithPin()">Unlock</button>
+      <button class="btn btn-dark" style="padding:12px 18px;" onclick="closeLock()">Close</button>
     </div>
-  </section>
+  </div>
 
-  <!-- THEMES -->
-  <section class="screen container" id="tab-themes">
-    <div class="card">
-      <div class="card-title"><span data-i18n="themesTitle">25 Animated Lock Themes</span><span class="chip" id="activeThemeName">Midnight Cyber</span></div>
-      <div class="muted" data-i18n="themesSub">2 Free • 3 Ad (25) • 10 Mid (55) • 10 VIP (125)</div>
-    </div>
-    <div class="grid-2" id="themeList"></div>
-  </section>
+  <div id="toast"></div>
 
-  <!-- SPIN -->
-  <section class="screen container" id="tab-spin">
-    <div class="card" style="text-align:center;">
-      <div class="card-title" style="justify-content:center;" data-i18n="spinTitle">Lucky Spin Wheel (+25 Coins)</div>
-      <div id="wheel">SPIN</div>
-      <button class="btn" style="width:100%;margin-top:8px;" onclick="spinWheel()" data-i18n="spinBtn">🎡 Watch Ad & Spin</button>
-      <div class="muted" style="margin-top:8px;" id="reminderInfo">Next reminder in 12h cycle</div>
-    </div>
-    <div class="card">
-      <div class="card-title"><span data-i18n="referTitle">Share VoxLock & Earn +100 Coins</span></div>
-      <div class="muted" style="margin-bottom:10px;word-break:break-all;" id="shareUrlPreview"></div>
-      <button class="btn btn-ok" style="width:100%;" onclick="shareApp()" data-i18n="shareNow">📤 Share App Now</button>
-    </div>
-    <div class="card">
-      <div class="card-title"><span>⚡ 1-Day Free Pro Pass</span></div>
-      <div class="muted" style="margin-bottom:10px;">Unlock all VIP themes for 24 hours by watching 1 rewarded ad.</div>
-      <button class="btn btn-outline" style="width:100%;" onclick="watchAd(()=>{state.proUntil=Date.now()+86400000;save();toast('Pro Pass active for 24h!');})">Claim 1-Day Pro Pass</button>
-    </div>
-  </section>
+  <script>
+    let coins = parseInt(localStorage.getItem('voxlock_coins') || '120', 10);
+    let intruders = parseInt(localStorage.getItem('voxlock_intruders') || '0', 10);
+    let passcode = localStorage.getItem('voxlock_passcode') || '1234';
+    let voiceWord = localStorage.getItem('voxlock_voice') || 'hello';
 
-  <!-- VAULT -->
-  <section class="screen container" id="tab-vault">
-    <div id="vaultGate" class="card" style="text-align:center;">
-      <div style="font-size:32px;margin-bottom:6px;">🛡️</div>
-      <div class="card-title" style="justify-content:center;" data-i18n="vaultLocked">Private Vault Locked</div>
-      <div class="muted" style="margin-bottom:10px;">Default Vault PIN: <b>4321</b> (Decoy: <b>0000</b>)</div>
-      <input class="input" id="vaultPinInput" type="password" maxlength="4" placeholder="Enter 4-digit Vault PIN" style="text-align:center;margin-bottom:10px;" />
-      <button class="btn" style="width:100%;" onclick="unlockVault()">Unlock Vault</button>
-    </div>
-    <div id="vaultContent" style="display:none;">
-      <div class="sub-tabs">
-        <button class="btn btn-sm" id="vs-media" onclick="setVaultSub('media')">Media</button>
-        <button class="btn btn-sm btn-outline" id="vs-notes" onclick="setVaultSub('notes')">Notes</button>
-        <button class="btn btn-sm btn-outline" id="vs-diary" onclick="setVaultSub('diary')">Diary</button>
-      </div>
-      <div id="vault-media">
-        <div class="card">
-          <div class="card-title"><span>Photos & Videos</span><button class="btn btn-sm btn-outline" onclick="lockVault()">Lock</button></div>
-          <input type="file" id="vaultFile" accept="image/*,video/*" multiple class="input" onchange="addVaultFiles(this.files)" />
-        </div>
-        <div class="vault-grid" id="vaultGrid"></div>
-      </div>
-      <div id="vault-notes" style="display:none;">
-        <div class="card">
-          <div class="card-title">Secret Notes</div>
-          <textarea class="input" id="noteText" rows="3" placeholder="Write private password hint or note..."></textarea>
-          <button class="btn btn-sm" style="margin-top:8px;" onclick="addSecretNote()">Save Note</button>
-        </div>
-        <div id="notesList"></div>
-      </div>
-      <div id="vault-diary" style="display:none;">
-        <div class="card">
-          <div class="card-title">Voice Diary</div>
-          <input class="input" id="diaryText" placeholder="Tap mic or type diary entry..." />
-          <div style="display:flex;gap:8px;margin-top:8px;">
-            <button class="btn btn-sm" onclick="recordToInput('diaryText')">🎙️ Speak</button>
-            <button class="btn btn-sm btn-ok" onclick="addDiaryEntry()">Save</button>
-          </div>
-        </div>
-        <div id="diaryList"></div>
-      </div>
-    </div>
-  </section>
+    document.getElementById('coins').innerText = coins;
+    document.getElementById('intruders').innerText = intruders;
 
-  <!-- PRIVACY / SETTINGS -->
-  <section class="screen container" id="tab-privacy">
-    <div class="card">
-      <div class="card-title"><span data-i18n="voiceSetupCard">Voice Lock Setup</span><span id="voiceStatusChip" class="chip">Not Set</span></div>
-      <div class="muted" id="voicePhraseDisplay">Phone Lock active. Set a voice phrase anytime.</div>
-      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
-        <button class="btn btn-sm" onclick="requireMasterPin(()=>openVoiceSetup())">Set / Change</button>
-        <button class="btn btn-sm btn-outline" onclick="testVoicePhrase()">Test Voice</button>
-        <button class="btn btn-sm btn-danger" onclick="requireMasterPin(()=>{state.voicePhrase='';save();renderAll();toast('Voice Lock removed');})">Delete</button>
-      </div>
-    </div>
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.innerText = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2600);
+    }
 
-    <div class="card">
-      <div class="card-title"><span data-i18n="settingsTitle">Security & App Controls</span></div>
-      <div class="row">
-        <div><div>Anti-Theft Siren</div><div class="muted">Fake power-off alarm</div></div>
-        <label class="switch"><input type="checkbox" id="swSiren" onchange="toggleProtected('siren', this)" /><span class="slider"></span></label>
-      </div>
-      <div class="row">
-        <div><div>Haptic Feedback</div><div class="muted">Vibration & micro-effects</div></div>
-        <label class="switch"><input type="checkbox" id="swHaptic" onchange="state.haptic=this.checked;save();" /><span class="slider"></span></label>
-      </div>
-      <div class="row">
-        <div><div>Mini Mic Widget</div><div class="muted">Floating voice button</div></div>
-        <label class="switch"><input type="checkbox" id="swMiniMic" onchange="state.miniMic=this.checked;save();renderAll();" /><span class="slider"></span></label>
-      </div>
-      <div class="row">
-        <div><div>Uninstall Protection</div><div class="muted">APK uses DeviceAdminReceiver</div></div>
-        <label class="switch"><input type="checkbox" id="swUninstall" onchange="toggleProtected('uninstall', this)" /><span class="slider"></span></label>
-      </div>
-      <div class="row">
-        <div><div>Shake to Lock (Panic)</div><div class="muted">Double shake locks app</div></div>
-        <label class="switch"><input type="checkbox" id="swShake" onchange="state.shake=this.checked;save();toast(this.checked?'Shake to Lock ON':'Shake to Lock OFF');" /><span class="slider"></span></label>
-      </div>
-      <div class="row">
-        <div><div>Auto-Delete Old Selfies</div><div class="muted">Older than 30 days</div></div>
-        <label class="switch"><input type="checkbox" id="swAutoDel" onchange="state.autoDel=this.checked;save();" /><span class="slider"></span></label>
-      </div>
-      <div class="row">
-        <div><div>Auto-Lock Timer</div></div>
-        <select class="lang-select" id="selAutoLock" onchange="requireMasterPin(()=>{state.autoLock=this.value;save();toast('Auto-lock updated');})">
-          <option value="0">Immediately</option>
-          <option value="30">30s</option>
-          <option value="60">1m</option>
-          <option value="300">5m</option>
-      
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('clock').innerText = now.toTimeString().slice(0, 5);
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    function openLock() {
+      document.getElementById('lockOverlay').classList.add('open');
+      document.getElementById('pinInput').value = '';
+      document.getElementById('lockMsg').innerText = 'Say "' + voiceWord + '" or enter PIN';
+    }
+
+    function closeLock() {
+      document.getElementById('lockOverlay').classList.remove('open');
+    }
+
+    function unlockWithPin() {
+      const val = document.getElementById('pinInput').value.trim();
+      if (val === passcode || val.toLowerCase() === voiceWord.toLowerCase()) {
+        closeLock();
+        showToast('✅ Unlocked Successfully!');
+      } else {
+        intruders += 1;
+        localStorage.setItem('voxlock_intruders', intruders);
+        document.getElementById('intruders').innerText = intruders;
+        document.getElementById('lockMsg').innerText = '❌ Wrong PIN! Intruder logged.';
+        showToast('⚠️ Wrong attempt logged!');
+      }
+    }
+
+    function listenVoice() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        const spoken = prompt('Voice Passcode type karein (default: ' + voiceWord + '):');
+        if (spoken && spoken.toLowerCase() === voiceWord.toLowerCase()) {
+          closeLock();
+          showToast('✅ Voice Match! Unlocked');
+        } else if (spoken !== null) {
+          showToast('❌ Voice mismatch!');
+        }
+        return;
+      }
+      const rec = new SpeechRec();
+      rec.lang = 'en-US';
+      document.getElementById('lockMsg').innerText = '🎙️ Listening...';
+      rec.onresult = (e) => {
+        const text = e.results[0][0].transcript.toLowerCase();
+        if (text.includes(voiceWord.toLowerCase())) {
+          closeLock();
+          showToast('✅ Voice Match: ' + text);
+        } else {
+          document.getElementById('lockMsg').innerText = '❌ Heard "' + text + '", try again.';
+        }
+      };
+      rec.onerror = () => {
+        document.getElementById('lockMsg').innerText = 'Mic permission needed or use PIN.';
+      };
+      rec.start();
+    }
+
+    function setVoicePass() {
+      const w = prompt('Apna naya Voice Passcode word likhein:', voiceWord);
+      if (w && w.trim()) {
+        voiceWord = w.trim().toLowerCase();
+        localStorage.setItem('voxlock_voice', voiceWord);
+        document.getElementById('scoreBadge').innerText = '90%';
+        document.getElementById('progressBar').style.width = '90%';
+        showToast('✅ Voice Passcode set: ' + voiceWord);
+      }
+    }
+
+    function triggerPanic() {
+      if (navigator.vibrate) navigator.vibrate([300, 150, 300, 150, 400]);
+      showToast('🚨 Panic Alarm Activated!');
+      openLock();
+    }
+
+    function shareApp() {
+      coins += 100;
+      localStorage.setItem('voxlock_coins', coins);
+      document.getElementById('coins').innerText = coins;
+      const shareUrl = 'https://boltify3d-studio.github.io/voxlock/share.html';
+      if (navigator.share) {
+        navigator.share({ title: 'VoxLock', text: 'Try VoxLock Voice Screen Lock!', url: shareUrl }).catch(() => {});
+      } else {
+        showToast('🎉 +100 Coins! Link copied: share.html');
+      }
+    }
+
+    function quickCall(name) {
+      showToast('📞 Calling ' + name + '...');
+    }
+
+    function runNightRoutine() {
+      document.getElementById('scoreBadge').innerText = '100%';
+      document.getElementById('progressBar').style.width = '100%';
+      showToast('🌙 Night Routine ON! All locks armed.');
+    }
+  </script>
+</body>
+</html>
+
