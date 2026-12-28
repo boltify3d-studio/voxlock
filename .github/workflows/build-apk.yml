@@ -5,6 +5,17 @@ on:
   push:
     branches: [ "main" ]
 
+# ---------------------------------------------------------
+# भविष्य में जब भी ऐप UPDATE (Upgrade) करना हो,
+# सिर्फ़ नीचे की ये 2 लाइनें बदलें:
+#   - VERSION_CODE: हर नए अपडेट पर 1 बढ़ाएं (1 -> 2 -> 3...)
+#   - VERSION_NAME: ऐप का वर्ज़न नाम बदलें (1.0 -> 1.1 -> 2.0...)
+# ---------------------------------------------------------
+env:
+  VERSION_CODE: "1"
+  VERSION_NAME: "1.0"
+  ADMOB_APP_ID: "ca-app-pub-2211373578268856~2154031090"
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -33,7 +44,9 @@ jobs:
           npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor-community/admob
           npx cap init "VoxLock" "com.voxlock.voicelock" --web-dir www
           npx cap add android
-          sed -i 's|<\/application>|    <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-2211373578268856~2154031090"/>\n    </application>|g' android/app/src/main/AndroidManifest.xml
+          sed -i "s|versionCode 1|versionCode ${VERSION_CODE}|g" android/app/build.gradle
+          sed -i "s|versionName \"1.0\"|versionName \"${VERSION_NAME}\"|g" android/app/build.gradle
+          sed -i "s|<\/application>|    <meta-data android:name=\"com.google.android.gms.ads.APPLICATION_ID\" android:value=\"${ADMOB_APP_ID}\"/>\n    </application>|g" android/app/src/main/AndroidManifest.xml
           npx cap sync android
 
       - name: Build Debug APK
