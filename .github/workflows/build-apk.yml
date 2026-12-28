@@ -38,7 +38,7 @@ jobs:
       - name: Build Web App and Capacitor Android Project
         run: |
           if [ -f package.json ]; then
-            npm install
+            npm install --legacy-peer-deps
             npm run build
             WEB_DIR="dist"
           else
@@ -50,7 +50,7 @@ jobs:
           cp -r ${WEB_DIR}/* build_app/www/
           cd build_app
           npm init -y
-          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor-community/admob
+          npm install --legacy-peer-deps @capacitor/core @capacitor/cli @capacitor/android @capacitor-community/admob
           npx cap init "VoxLock" "com.voxlock.voicelock" --web-dir www
           npx cap add android
 
@@ -117,3 +117,4 @@ jobs:
         with:
           name: VoxLock-Keystore-Backup
           path: build_app/android/app/voxlock-release.jks
+
