@@ -5,12 +5,6 @@ on:
   push:
     branches: [ "main" ]
 
-# ---------------------------------------------------------
-# भविष्य में जब भी ऐप UPDATE (Upgrade) करना हो,
-# सिर्फ़ नीचे की ये 2 लाइनें बदलें:
-#   - VERSION_CODE: हर नए अपडेट पर 1 बढ़ाएं (1 -> 2 -> 3...)
-#   - VERSION_NAME: ऐप का वर्ज़न नाम बदलें (1.0 -> 1.1 -> 2.0...)
-# ---------------------------------------------------------
 env:
   VERSION_CODE: "1"
   VERSION_NAME: "1.0"
@@ -35,7 +29,7 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
-      - name: Create clean Capacitor project with AdMob
+      - name: Create clean Capacitor project with AdMob and Icon
         run: |
           mkdir -p build_app/www
           cp index.html build_app/www/index.html
@@ -44,6 +38,22 @@ jobs:
           npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor-community/admob
           npx cap init "VoxLock" "com.voxlock.voicelock" --web-dir www
           npx cap add android
+          if [ -f ../icon.png ]; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick
+            for dir in mipmap-mdpi mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi; do
+              case $dir in
+                mipmap-mdpi) SIZE=48 ;;
+                mipmap-hdpi) SIZE=72 ;;
+                mipmap-xhdpi) SIZE=96 ;;
+                mipmap-xxhdpi) SIZE=144 ;;
+                mipmap-xxxhdpi) SIZE=192 ;;
+              esac
+              mkdir -p android/app/src/main/res/$dir
+              convert ../icon.png -resize ${SIZE}x${SIZE} android/app/src/main/res/$dir/ic_launcher.png
+              convert ../icon.png -resize ${SIZE}x${SIZE} android/app/src/main/res/$dir/ic_launcher_round.png
+              convert ../icon.png -resize ${SIZE}x${SIZE} android/app/src/main/res/$dir/ic_launcher_foreground.png
+            done
+          fi
           sed -i "s|versionCode 1|versionCode ${VERSION_CODE}|g" android/app/build.gradle
           sed -i "s|versionName \"1.0\"|versionName \"${VERSION_NAME}\"|g" android/app/build.gradle
           sed -i "s|<\/application>|    <meta-data android:name=\"com.google.android.gms.ads.APPLICATION_ID\" android:value=\"${ADMOB_APP_ID}\"/>\n    </application>|g" android/app/src/main/AndroidManifest.xml
@@ -60,4 +70,3 @@ jobs:
         with:
           name: VoxLock-APK
           path: build_app/android/app/build/outputs/apk/debug/app-debug.apk
-
