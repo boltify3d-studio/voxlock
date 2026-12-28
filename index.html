@@ -3720,6 +3720,46 @@ if (!SafeStorage.get('vl_onboarded')) {
   });
 })();
 </script>
+<!-- VoxLock Native Contacts Bridge -->
+<script>
+(function () {
+  async function syncDeviceContacts() {
+    if (!window.Capacitor || !window.Capacitor.Plugins || !window.Capacitor.Plugins.Contacts) return;
+    try {
+      const { Contacts } = window.Capacitor.Plugins;
+      const perm = await Contacts.requestPermissions();
+      if (perm.contacts !== 'granted') return;
+      if (window.state && state.perms) state.perms.contacts = 'granted';
+
+      const result = await Contacts.getContacts({
+        projection: { name: true, phones: true }
+      });
+      if (!result || !Array.isArray(result.contacts)) return;
+
+      const list = result.contacts
+        .map((c, idx) => ({
+          id: 'dc_' + idx,
+          name: (c.name && c.name.display) ? c.name.display.trim() : '',
+          phone: (c.phones && c.phones[0] && c.phones[0].number) ? c.phones[0].number.trim() : ''
+        }))
+        .filter(c => c.name && c.phone)
+        .slice(0, 100);
+
+      if (list.length > 0 && window.state) {
+        state.contacts = list;
+        if (typeof saveState === 'function') saveState();
+        if (typeof render === 'function') render();
+      }
+    } catch (e) {
+      console.warn('Contacts sync error:', e);
+    }
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    setTimeout(syncDeviceContacts, 2200);
+  });
+})();
+</script>
 
 </body>
 </html>
