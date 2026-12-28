@@ -24,15 +24,16 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
-      - name: Create clean Capacitor project
+      - name: Create clean Capacitor project with AdMob
         run: |
           mkdir -p build_app/www
           cp index.html build_app/www/index.html
           cd build_app
           npm init -y
-          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor-community/admob
           npx cap init "VoxLock" "com.voxlock.voicelock" --web-dir www
           npx cap add android
+          sed -i 's|<\/application>|    <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-2211373578268856~2154031090"/>\n    </application>|g' android/app/src/main/AndroidManifest.xml
           npx cap sync android
 
       - name: Build Debug APK
@@ -46,3 +47,4 @@ jobs:
         with:
           name: VoxLock-APK
           path: build_app/android/app/build/outputs/apk/debug/app-debug.apk
+
