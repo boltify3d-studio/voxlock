@@ -1,0 +1,6 @@
+{
+  "name": "VoxLock: Voice Lock & Vault",
+  "description": "Offline-first luxury voice lock, multi-mode security screen, intruder selfie capture, animated themes, and private encrypted photo & voice diary vault.",
+  "requestFramePermissions": ["camera", "microphone"],
+  "majorCapabilities": []
+}
