@@ -24,13 +24,11 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Create www folder and copy index.html
+      - name: Create clean Capacitor project
         run: |
-          mkdir -p www
-          cp index.html www/index.html
-
-      - name: Initialize Capacitor Android project
-        run: |
+          mkdir -p build_app/www
+          cp index.html build_app/www/index.html
+          cd build_app
           npm init -y
           npm install @capacitor/core @capacitor/cli @capacitor/android
           npx cap init "VoxLock" "com.voxlock.voicelock" --web-dir www
@@ -39,7 +37,7 @@ jobs:
 
       - name: Build Debug APK
         run: |
-          cd android
+          cd build_app/android
           chmod +x gradlew
           ./gradlew assembleDebug
 
@@ -47,4 +45,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: VoxLock-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: build_app/android/app/build/outputs/apk/debug/app-debug.apk
