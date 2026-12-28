@@ -3632,5 +3632,94 @@ if (!SafeStorage.get('vl_onboarded')) {
   openOnboarding(1);
 }
 </script>
+  <!-- VoxLock Native Android Bridge: Real AdMob (Banner, Interstitial, Rewarded) + Hardware Permissions -->
+<script>
+(function () {
+  const AD_IDS = {
+    BANNER: 'ca-app-pub-2211373578268856/9375356046',
+    INTERSTITIAL: 'ca-app-pub-2211373578268856/1255203771',
+    REWARDED: 'ca-app-pub-2211373578268856/9634734162'
+  };
+
+  let lastInterstitialTime = 0;
+  const INTERSTITIAL_COOLDOWN_MS = 120000;
+
+  async function requestHardwarePermissions() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+    try {
+      const aStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      aStream.getTracks().forEach(t => t.stop());
+      if (window.state && state.perms) { state.perms.mic = 'granted'; }
+    } catch (e) { console.warn('Mic permission:', e); }
+
+    try {
+      const vStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } });
+      vStream.getTracks().forEach(t => t.stop());
+      if (window.state && state.perms) { state.perms.camera = 'granted'; }
+    } catch (e) { console.warn('Camera permission:', e); }
+  }
+
+  window.VoxLockAds = {
+    ready: false,
+    async init() {
+      if (!window.Capacitor || !window.Capacitor.Plugins || !window.Capacitor.Plugins.AdMob) return;
+      try {
+        const { AdMob } = window.Capacitor.Plugins;
+        await AdMob.initialize({ requestTrackingAuthorization: false });
+        this.ready = true;
+        await AdMob.showBanner({
+          adId: AD_IDS.BANNER,
+          position: 'BOTTOM_CENTER',
+          margin: 62
+        });
+      } catch (e) {
+        console.warn('AdMob init error:', e);
+      }
+    },
+    async showInterstitial() {
+      if (!this.ready) return;
+      const now = Date.now();
+      if (now - lastInterstitialTime < INTERSTITIAL_COOLDOWN_MS) return;
+      try {
+        const { AdMob } = window.Capacitor.Plugins;
+        await AdMob.prepareInterstitial({ adId: AD_IDS.INTERSTITIAL });
+        await AdMob.showInterstitial();
+        lastInterstitialTime = now;
+      } catch (e) { console.warn('Interstitial error:', e); }
+    },
+    async showRewarded(onReward) {
+      if (this.ready) {
+        try {
+          const { AdMob } = window.Capacitor.Plugins;
+          await AdMob.prepareRewardVideoAd({ adId: AD_IDS.REWARDED });
+          await AdMob.showRewardVideoAd();
+          if (typeof onReward === 'function') onReward();
+          return;
+        } catch (e) { console.warn('Rewarded error:', e); }
+      }
+      if (typeof onReward === 'function') onReward();
+    }
+  };
+
+  const originalOpenAdModal = window.openAdModal;
+  window.openAdModal = function (onComplete) {
+    if (window.VoxLockAds && window.VoxLockAds.ready) {
+      window.VoxLockAds.showRewarded(onComplete);
+    } else if (typeof originalOpenAdModal === 'function') {
+      originalOpenAdModal(onComplete);
+    } else if (typeof onComplete === 'function') {
+      onComplete();
+    }
+  };
+
+  window.addEventListener('DOMContentLoaded', () => {
+    setTimeout(() => {
+      requestHardwarePermissions();
+      window.VoxLockAds.init();
+    }, 1200);
+  });
+})();
+</script>
+
 </body>
 </html>
