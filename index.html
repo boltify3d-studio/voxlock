@@ -3760,6 +3760,65 @@ if (!SafeStorage.get('vl_onboarded')) {
   });
 })();
 </script>
+<!-- VoxLock Real Android Speech + Real Phone Call Fix -->
+<script>
+(function () {
+  // 1. असली Android Speech Recognition (WebView में Tap to Speak चलाने के लिए)
+  window.addEventListener('DOMContentLoaded', () => {
+    setTimeout(() => {
+      if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.SpeechRecognition) {
+        const SR = window.Capacitor.Plugins.SpeechRecognition;
+        SR.requestPermissions().catch(() => {});
+
+        window.SafeSpeech = {
+          supported: () => true,
+          listen: async ({ lang, onResult, onError, onEnd }) => {
+            try {
+              const res = await SR.start({
+                language: lang || 'en-IN',
+                maxResults: 2,
+                prompt: 'VoxLock सुन रहा है...',
+                partialResults: false,
+                popup: true
+              });
+              if (res && res.matches && res.matches.length > 0) {
+                if (onResult) onResult(res.matches[0]);
+              } else {
+                if (onError) onError('no-match');
+              }
+            } catch (e) {
+              if (onError) onError(e);
+            } finally {
+              if (onEnd) onEnd();
+            }
+          }
+        };
+      }
+
+      // 2. असली Phone Call Dialer (जब "call Rahul" बोला जाए)
+      const origExec = window.executeVoiceCommand;
+      if (typeof origExec === 'function') {
+        window.executeVoiceCommand = function (raw, fromLock) {
+          const cmd = String(raw || '').trim().toLowerCase();
+          if (cmd.startsWith('call ')) {
+            const name = cmd.replace(/^call\s+/, '').trim();
+            const list = (window.state && Array.isArray(state.contacts)) ? state.contacts : [];
+            const match = list.find(c => c.name && c.name.toLowerCase().includes(name));
+            if (match && match.phone && match.phone !== '—') {
+              const num = match.phone.replace(/[^0-9+]/g, '');
+              if (typeof clearOverlay === 'function') clearOverlay();
+              if (typeof toast === 'function') toast('Calling ' + match.name + '...');
+              window.location.href = 'tel:' + num;
+              return true;
+            }
+          }
+          return origExec(raw, fromLock);
+        };
+      }
+    }, 1500);
+  });
+})();
+</script>
 
 </body>
 </html>
