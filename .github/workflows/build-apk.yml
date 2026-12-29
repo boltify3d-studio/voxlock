@@ -6,8 +6,8 @@ on:
     branches: [ "main" ]
 
 env:
-  VERSION_CODE: "3"
-  VERSION_NAME: "1.2"
+  VERSION_CODE: "4"
+  VERSION_NAME: "1.3"
   ADMOB_APP_ID: "ca-app-pub-2211373578268856~2154031090"
 
 jobs:
@@ -44,7 +44,7 @@ jobs:
           cp -r ${WEB_DIR}/* build_app/www/
           cd build_app
           npm init -y
-          npm install --legacy-peer-deps @capacitor/core @capacitor/cli @capacitor/android @capacitor-community/admob @capacitor-community/contacts
+          npm install --legacy-peer-deps @capacitor/core @capacitor/cli @capacitor/android @capacitor-community/admob @capacitor-community/contacts @capacitor-community/speech-recognition
           npx cap init "VoxLock" "com.voxlock.voicelock" --web-dir www
           npx cap add android
 
