@@ -3760,6 +3760,173 @@ if (!SafeStorage.get('vl_onboarded')) {
   });
 })();
 </script>
+<!-- VoxLock Master Real Android Bridge (Hindi + English Voice, Real Calls, Contacts & Safe-Area Fix) -->
+<style>
+  /* 1. Top Status Bar & Bottom AdMob Banner Overlap Fix */
+  .topbar {
+    padding-top: max(env(safe-area-inset-top), 24px) !important;
+    height: auto !important;
+    min-height: 54px !important;
+    padding-bottom: 8px !important;
+  }
+  .bottombar {
+    bottom: 62px !important;
+  }
+  .main {
+    padding-bottom: 165px !important;
+  }
+  .mini-mic {
+    bottom: 134px !important;
+  }
+</style>
+<script>
+(function () {
+  // 2. असली Phone Call Dialer फ़ंक्शन
+  function dialRealNumber(nameOrNumber) {
+    const raw = String(nameOrNumber || '').trim();
+    if (!raw) return false;
+    const digits = raw.replace(/[^0-9+]/g, '');
+    if (digits.length >= 7) {
+      if (typeof window.clearOverlay === 'function') window.clearOverlay();
+      if (typeof window.toast === 'function') window.toast('Calling ' + digits + '...');
+      window.location.href = 'tel:' + digits;
+      return true;
+    }
+    const list = (window.state && Array.isArray(window.state.contacts)) ? window.state.contacts : [];
+    const q = raw.toLowerCase();
+    const match = list.find(c => c.name && c.name.toLowerCase().includes(q));
+    if (match && match.phone && match.phone !== '—') {
+      const num = String(match.phone).replace(/[^0-9+]/g, '');
+      if (typeof window.clearOverlay === 'function') window.clearOverlay();
+      if (typeof window.toast === 'function') window.toast('Calling ' + match.name + '...');
+      window.location.href = 'tel:' + num;
+      return true;
+    }
+    if (typeof window.toast === 'function') window.toast('Contact नहीं मिला: ' + raw);
+    return false;
+  }
+
+  // 3. हिंदी + इंग्लिश स्मार्ट वॉइस कमांड पार्सर
+  function runSmartVoiceCommand(rawText, fromLock) {
+    const text = String(rawText || '').trim();
+    const low = text.toLowerCase();
+
+    // कॉल कमांड (English + Hinglish + Hindi)
+    let callName = null;
+    if (low.startsWith('call ')) {
+      callName = low.replace(/^call\s+/, '').trim();
+    } else if (low.includes('ko call') || low.includes('ko phone') || low.includes('ko fone')) {
+      callName = low.split(/\s+ko\s+(?:call|phone|fone)/)[0].trim();
+    } else if (low.includes('को कॉल') || low.includes('को फोन') || low.includes('को फ़ोन')) {
+      callName = text.split(/\s+को\s+(?:कॉल|फोन|फ़ोन)/)[0].trim();
+    } else if (low.startsWith('डायल ')) {
+      callName = text.replace(/^डायल\s+/, '').trim();
+    }
+    if (callName) {
+      return dialRealNumber(callName);
+    }
+
+    // अनलॉक कमांड
+    const savedPhrase = (window.state && window.state.voicePhrase) ? String(window.state.voicePhrase).trim().toLowerCase() : '';
+    const isUnlock =
+      (savedPhrase && low.includes(savedPhrase)) ||
+      low.includes('unlock') || low.includes('अनलॉक') || low.includes('खोलो');
+    if (isUnlock && fromLock) {
+      if (window.SafeAudio && window.SafeAudio.play) window.SafeAudio.play('ok');
+      if (typeof window.clearOverlay === 'function') window.clearOverlay();
+      if (typeof window.toast === 'function') window.toast('Unlocked ✓');
+      if (typeof window.render === 'function') window.render();
+      return true;
+    }
+
+    // वॉल्ट / थीम / स्पिन / सेटिंग्स / लॉक
+    if (low.includes('vault') || low.includes('वॉल्ट')) {
+      if (window.state) window.state.tab = 'vault';
+      if (typeof window.clearOverlay === 'function') window.clearOverlay();
+      if (typeof window.render === 'function') window.render();
+      return true;
+    }
+    if (low.includes('theme') || low.includes('थीम')) {
+      if (window.state) window.state.tab = 'themes';
+      if (typeof window.clearOverlay === 'function') window.clearOverlay();
+      if (typeof window.render === 'function') window.render();
+      return true;
+    }
+    if (low.includes('spin') || low.includes('स्पिन')) {
+      if (window.state) window.state.tab = 'spin';
+      if (typeof window.clearOverlay === 'function') window.clearOverlay();
+      if (typeof window.render === 'function') window.render();
+      return true;
+    }
+    if (low.includes('setting') || low.includes('privacy') || low.includes('सेटिंग')) {
+      if (window.state) window.state.tab = 'privacy';
+      if (typeof window.clearOverlay === 'function') window.clearOverlay();
+      if (typeof window.render === 'function') window.render();
+      return true;
+    }
+    if (low.includes('lock') || low.includes('लॉक')) {
+      if (typeof window.openLockScreen === 'function') window.openLockScreen();
+      return true;
+    }
+
+    // बाकी के लिए पुराना कमांड चलाएँ
+    if (typeof window._origVoxExec === 'function') {
+      return window._origVoxExec(rawText, fromLock);
+    }
+    if (typeof window.toast === 'function') window.toast('सुना गया: ' + text);
+    return false;
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    setTimeout(() => {
+      // 4. असली Android Speech Recognition प्लगइन जोड़ें
+      if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.SpeechRecognition) {
+        const SR = window.Capacitor.Plugins.SpeechRecognition;
+        SR.requestPermissions().catch(() => {});
+        window.SafeSpeech = {
+          supported: () => true,
+          listen: async ({ lang, onResult, onError, onEnd }) => {
+            try {
+              const res = await SR.start({
+                language: lang || 'hi-IN',
+                maxResults: 3,
+                prompt: 'बोलिए... (Call / Unlock / Vault)',
+                partialResults: false,
+                popup: true
+              });
+              if (res && res.matches && res.matches.length > 0) {
+                if (onResult) onResult(res.matches[0]);
+              } else {
+                if (onError) onError('no-match');
+              }
+            } catch (e) {
+              if (onError) onError(e);
+            } finally {
+              if (onEnd) onEnd();
+            }
+          }
+        };
+      }
+
+      // 5. executeVoiceCommand को स्मार्ट हिंदी+इंग्लिश से बदलें
+      if (typeof window.executeVoiceCommand === 'function' && !window._origVoxExec) {
+        window._origVoxExec = window.executeVoiceCommand;
+      }
+      window.executeVoiceCommand = runSmartVoiceCommand;
+
+      // 6. Quick Contacts बटन पर असली कॉल (tel:) लगाएँ
+      document.addEventListener('click', (e) => {
+        const btn = e.target && e.target.closest ? e.target.closest('[data-call]') : null;
+        if (btn) {
+          e.preventDefault();
+          e.stopPropagation();
+          dialRealNumber(btn.dataset.call);
+        }
+      }, true);
+    }, 1500);
+  });
+})();
+</script>
 
 </body>
 </html>
